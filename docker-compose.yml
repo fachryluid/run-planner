@@ -1,0 +1,45 @@
+# Production compose for the Jejakode shared VPS (nginx-proxy + acme on an external network).
+# Development does not use Docker: see README ("Development").
+# Values come from the server-side .env next to this file (see .env.example). Never commit it.
+name: run-planner
+
+services:
+  run-planner:
+    build: .
+    # redeploy.sh sets IMAGE_TAG to the deployed Git revision so the previous image stays available for rollback.
+    image: run-planner:${IMAGE_TAG:-manual}
+    restart: unless-stopped
+    environment:
+      ORS_API_KEY: ${ORS_API_KEY:?Set ORS_API_KEY in .env}
+      PORT: "8080"
+      NODE_ENV: production
+      # nginx-proxy / acme-companion routing (this is the only HTTP service).
+      VIRTUAL_HOST: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+      VIRTUAL_PORT: "8080"
+      LETSENCRYPT_HOST: ${APP_DOMAIN}
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL:?Set LETSENCRYPT_EMAIL in .env}
+    # Reachable only through the proxy network; no host ports.
+    expose:
+      - "8080"
+    networks:
+      - proxy
+    # The app keeps its cache in memory and writes no files: read-only root, nothing persistent.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${MEM_LIMIT:-384m}
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-shared-network}

@@ -1,0 +1,29 @@
+{
+  "name": "run-planner-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "vitest run"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.19",
+    "@turf/turf": "^7.5.1",
+    "dotenv": "^16.6.1",
+    "hono": "^4.13.27"
+  },
+  "devDependencies": {
+    "@types/geojson": "^7946.0.16",
+    "@types/node": "^20.19.43",
+    "tsx": "^4.23.16",
+    "typescript": "~5.9",
+    "vitest": "^3.2.7"
+  }
+}
