@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
 const STEPS = [
-  { title: 'Set home', text: 'Tap “Set home”, then tap the map or use your location. Home only moves when you choose “Change home”.' },
-  { title: 'Choose a route', text: 'Loop by distance from home, your location or any point you pick, or go through your own stops to a finish.' },
+  { title: 'Choose a start', text: 'Tap “Start” and pick Home, My location or a point on the map. Set your home once and it is ready next time.' },
+  { title: 'Finish is optional', text: 'Leave it empty for a loop of your distance. Set a finish or add stops on the way to run through your own points.' },
   { title: 'Generate routes', text: 'Tap “Generate Routes”, then tap a card to see it on the map with its elevation.' },
 ];
 

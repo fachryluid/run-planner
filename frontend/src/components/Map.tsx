@@ -24,6 +24,8 @@ interface Props {
   /** Custom route: stops in order, and the finish when it is not the start. */
   stops: LatLon[];
   finish: LatLon | null;
+  /** The user's last known position, shown as a blue dot. */
+  myLocation: LatLon | null;
   /** What a tap (or a drag of that marker) sets right now; taps do nothing when null. */
   picking: PickTarget | null;
   onPick: (point: LatLon) => void;
@@ -180,6 +182,7 @@ export default function Map({
   start,
   stops,
   finish,
+  myLocation,
   picking,
   onPick,
   routes,
@@ -322,6 +325,15 @@ export default function Map({
       ))}
       {finish && (
         <PlannedPoint point={finish} target={{ kind: 'finish' }} label="F" color="#dc2626" title="Finish" picking={picking} onPick={onPick} />
+      )}
+
+      {myLocation && (
+        <CircleMarker
+          center={[myLocation.lat, myLocation.lon]}
+          radius={8}
+          pathOptions={{ color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }}
+          interactive={false}
+        />
       )}
 
       <Pane name="hover-point" style={{ zIndex: 700 }}>

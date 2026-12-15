@@ -2,11 +2,9 @@
 
 A free, no-login website that suggests running routes for a target distance, from home or any point you pick, and shows them on a map.
 
-- **Home** is saved in the browser and only changes through **Set home / Change home** (tap the map, drag the marker or use your location while that is active), so a stray tap never moves it.
-- **Start** from home, from **My location** (run near where you are now) or from any point you **Pick on map** (plan a route in another area). **Save as home** keeps a picked start.
-- **Route type**:
-  - **Loop by distance**: pick a distance (quick buttons 2 / 3 / 5 / 7 km) and a mode (below); every route starts and ends at the start.
-  - **Through my points**: add up to 8 **stops** in order and finish **back to start** or **somewhere else**. Optionally **stretch to a target distance**: if the route through your points is shorter, a detour is added.
+- **Start** and **Finish** fields: tap one and choose **Home**, **My location** or **Pick on map**. Choosing Home before it is set asks you to tap the map once; it is saved in the browser and only moves through **Settings** (move, use my location, remove) or **Save this start as home**, so a stray tap never moves it.
+- **Finish is optional**: left empty (**Back to start**), you get a **loop of your distance** (quick buttons 2 / 3 / 5 / 7 km) in one of the modes below. Set a finish or **add stops on the way** (up to 8, in order) and the route goes **through your points** instead; optionally **stretch to a target distance**: if the route through your points is shorter, a detour is added.
+- On the map, the **locate button** centers the map on where you are (blue dot) without changing the plan, and **Settings** holds the home controls, the intro and About.
 - Loop modes:
   - **Short Loops**: a 0.5–1 km loop near the start, repeated N times ("1.0 km loop × 3 = 3.0 km").
   - **Explore**: one big loop with as few repeated roads as possible ("Repeated roads: 4%").
@@ -220,7 +218,7 @@ These were not fixed by the spec, so I chose what seemed most reasonable:
 11. **Attribution** in the app and in the PNG reads "© OpenStreetMap contributors · Routes: openrouteservice" (the spec's "Rute" was translated to English, as all UI text is English).
 12. **PNG export** builds an off-screen 1080×1350 page with its own Leaflet map (OSM tiles with `crossOrigin`), the route, start/finish and turnaround markers, stats, an inline SVG mini elevation chart and the attribution, waits for the tiles, then renders it with `html-to-image`.
 13. **Onboarding** shows once (remembered in localStorage) and can be skipped.
-14. **Home and points** only change in pick mode (after tapping Set/Change home, Pick on map, Add stop, Move or a finish button); then a map tap sets the point, or the highlighted marker can be dragged. Changing them keeps the current results until you generate again.
+14. **Home and points** only change in pick mode (after choosing Pick on map, Home before it is set, Settings › Move home, Add a stop or Move); then a map tap sets the point, or the highlighted marker can be dragged. Changing them keeps the current results until you generate again.
 15. **Errors** shown to users: missing key, invalid key, ORS quota exceeded, ORS unreachable, no routes, too many searches, invalid input; all in English.
 16. **Pace** accepts 2:00–30:00 per km; an invalid value is highlighted and the last valid pace keeps being used.
 17. **Custom routes**: the user's points are snapped within 350 m. Without a target, the route through the points plus up to 3 ORS alternatives (A → B only) is returned. With a target longer than that route, one detour point is placed beside one of the 2 longest legs (both sides; position 50% / 30% / 70% … along the leg per round, snapped within 1 km) and its offset is corrected up to twice to land within ±10%. A route through the points that is already longer than the target is kept as is (it cannot be shortened). Two custom routes count as the same only when more than 90% of each one's points lie within 20 m of the other, because every variation must pass the same points.

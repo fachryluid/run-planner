@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Map from './components/Map';
-import Controls, { MAX_STOPS, parseDistance, type FinishMode, type StartSource } from './components/Controls';
+import Controls, { MAX_STOPS, parseDistance, type FinishKind, type PointKind } from './components/Controls';
 import RouteCard from './components/RouteCard';
 import FavoritesList from './components/FavoritesList';
 import Onboarding from './components/Onboarding';
+import Settings from './components/Settings';
 import { fetchHealth, fetchRoutes } from './lib/api';
 import { exportRoutePng } from './lib/exportImage';
 import { parsePace } from './lib/pace';
 import { ROUTE_COLORS, excludeLine, favoriteFromView, renameForIndex, viewFromFavorite, viewFromResult } from './lib/routes';
 import {
+  clearHome,
   downloadBlob,
   favoritesFromJson,
   favoritesToJson,
@@ -23,7 +25,7 @@ import {
   setOnboarded,
   todayStamp,
 } from './lib/storage';
-import type { Favorite, Home, LatLon, LoopMode, PickTarget, PlanType, Preferences, RouteRequest, RouteView } from './types';
+import type { Favorite, Home, LatLon, LoopMode, PickTarget, Preferences, RouteRequest, RouteView } from './types';
 import Icon from './components/Icon';
 import { MAP_BOTTOM_CLASS, SHEET_HEIGHT_CLASS, useSheetDrag, type SheetSnap } from './lib/sheet';
 
@@ -42,17 +44,18 @@ const PICK_PROMPTS: Record<PickTarget['kind'], string> = {
 };
 
 const toLonLat = (p: LatLon): [number, number] => [p.lon, p.lat];
+const samePoint = (a: LatLon, b: LatLon) => Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lon - b.lon) < 1e-6;
 
 export default function App() {
   const [home, setHome] = useState<Home | null>(() => loadHome());
   const [centerKey, setCenterKey] = useState(0);
   const [centerOn, setCenterOn] = useState<LatLon | null>(null);
   const [locating, setLocating] = useState(false);
-  const [planType, setPlanType] = useState<PlanType>('loop');
-  const [startSource, setStartSource] = useState<StartSource>(() => (loadHome() ? 'home' : 'point'));
+  const [startKind, setStartKind] = useState<PointKind>(() => (loadHome() ? 'home' : 'map'));
   const [startPoint, setStartPoint] = useState<LatLon | null>(null);
   const [stops, setStops] = useState<LatLon[]>([]);
-  const [finishMode, setFinishMode] = useState<FinishMode>('start');
+  const [finishKind, setFinishKind] = useState<FinishKind>('none');
+  const [myLocation, setMyLocation] = useState<LatLon | null>(null);
   const [finishPoint, setFinishPoint] = useState<LatLon | null>(null);
   const [useTarget, setUseTarget] = useState(false);
   const [picking, setPicking] = useState<PickTarget | null>(null);
@@ -81,6 +84,7 @@ export default function App() {
   const setSheetOpen = (open: boolean) => setSheet((s) => (open ? (s === 'peek' ? 'half' : s) : 'peek'));
   const sheetDrag = useSheetDrag(sheet, setSheet);
   const [showOnboarding, setShowOnboarding] = useState(() => !isOnboarded());
+  const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
     fetchHealth()
@@ -103,17 +107,19 @@ export default function App() {
 
   const resultsRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const start = startSource === 'home' ? home : startPoint;
+  const start = startKind === 'home' ? home : startPoint;
+  const finish = finishKind === 'none' ? null : finishKind === 'home' ? home : finishPoint;
+  // No finish and no stops: a loop of the chosen distance. A finish equal to the start is a loop too.
+  const custom = stops.length > 0 || (finishKind !== 'none' && !(finish && start && samePoint(finish, start)));
 
   const centerMap = (p: LatLon) => {
     setCenterOn(p);
     setCenterKey((k) => k + 1);
   };
 
-  /** Home only changes through "Set/Change home" (or "Save as home"), never by a stray tap on the map. */
+  /** Home only changes through "Home" (when unset), "Move home…" or "Save this start as home", never by a stray tap on the map. */
   const changeHome = useCallback((next: Home) => {
     setHome(next);
-    setStartSource('home');
     try {
       saveHome(next);
     } catch {
@@ -134,11 +140,12 @@ export default function App() {
           break;
         case 'start':
           setStartPoint(p);
-          setStartSource('point');
+          setStartKind('map');
           setPicking(null);
           break;
         case 'finish':
           setFinishPoint(p);
+          setFinishKind('map');
           setPicking(null);
           break;
         case 'stop': {
@@ -174,6 +181,7 @@ export default function App() {
       (pos) => {
         setLocating(false);
         const p = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        setMyLocation(p);
         onFound(p);
         centerMap(p);
       },
@@ -189,12 +197,39 @@ export default function App() {
     );
   };
 
-  const startAtMyLocation = () =>
-    locate((p) => {
-      setStartPoint(p);
-      setStartSource('point');
-      setPicking(null);
-    });
+  /** Start: home (set it first if there is none), the user's location, or a point tapped on the map. */
+  const chooseStart = (kind: PointKind) => {
+    setPicking(null);
+    if (kind === 'location') {
+      locate((p) => {
+        setStartPoint(p);
+        setStartKind('location');
+      });
+      return;
+    }
+    setStartKind(kind);
+    if (kind === 'map') startPicking({ kind: 'start' });
+    else if (home) centerMap(home);
+    else startPicking({ kind: 'home' });
+  };
+
+  /** Finish: empty (back to the start), home, the user's location, or a point on the map. */
+  const chooseFinish = (kind: FinishKind) => {
+    setPicking(null);
+    if (kind === 'location') {
+      locate((p) => {
+        setFinishPoint(p);
+        setFinishKind('location');
+      });
+      return;
+    }
+    setFinishKind(kind);
+    if (kind === 'map') startPicking({ kind: 'finish' });
+    else if (kind === 'home' && !home) startPicking({ kind: 'home' });
+  };
+
+  /** The map's locate button: only centers the map, it does not change the plan. */
+  const showMyLocation = () => locate(() => undefined);
 
   const homeAtMyLocation = () =>
     locate((p) => {
@@ -219,20 +254,15 @@ export default function App() {
 
   const buildRequest = (): RouteRequest | null => {
     if (!start) {
-      setError('Set your home or pick a start point first.');
+      setError('Choose a start point first.');
       return null;
     }
-    const custom = planType === 'custom';
     const targetKm = !custom || useTarget ? parseDistance(distanceText) : null;
     if ((!custom || useTarget) && targetKm === null) return null;
     if (!custom) return { mode, start: toLonLat(start), targetKm, preferences };
-    const finish = finishMode === 'start' ? start : finishPoint;
-    if (!finish) {
-      setError('Pick the finish on the map.');
-      return null;
-    }
-    if (finishMode === 'start' && stops.length === 0) {
-      setError('Add at least one stop, or use “Loop by distance” for a loop from the start.');
+    const end = finishKind === 'none' ? start : finish;
+    if (!end) {
+      setError('Choose the finish, or leave it empty for a loop.');
       return null;
     }
     return {
@@ -240,7 +270,7 @@ export default function App() {
       start: toLonLat(start),
       targetKm,
       preferences,
-      waypoints: [start, ...stops, finish].map(toLonLat),
+      waypoints: [start, ...stops, end].map(toLonLat),
     };
   };
 
@@ -391,10 +421,12 @@ export default function App() {
               {PICK_PROMPTS[picking.kind]}
               {picking.kind === 'stop' ? ` ${picking.index + 1}` : ''}.
             </span>
-            {(picking.kind === 'home' || picking.kind === 'start') && (
+            {picking.kind !== 'stop' && (
               <button
                 type="button"
-                onClick={picking.kind === 'home' ? homeAtMyLocation : startAtMyLocation}
+                onClick={
+                  picking.kind === 'home' ? homeAtMyLocation : picking.kind === 'start' ? () => chooseStart('location') : () => chooseFinish('location')
+                }
                 disabled={locating}
                 className="rounded-lg bg-white px-2.5 py-1 text-slate-900 disabled:opacity-60"
               >
@@ -415,9 +447,10 @@ export default function App() {
         )}
         <Map
           home={home}
-          start={startSource === 'point' ? startPoint : null}
-          stops={planType === 'custom' ? stops : []}
-          finish={planType === 'custom' && finishMode === 'point' ? finishPoint : null}
+          start={startKind === 'home' ? null : startPoint}
+          stops={stops}
+          finish={finishKind === 'location' || finishKind === 'map' ? finishPoint : null}
+          myLocation={myLocation}
           picking={picking}
           onPick={pickPoint}
           routes={routes}
@@ -431,6 +464,25 @@ export default function App() {
           centerKey={centerKey}
           centerOn={centerOn}
         />
+        <button
+          type="button"
+          onClick={() => setShowSettings(true)}
+          aria-label="Settings"
+          title="Settings"
+          className="absolute bottom-[6.5rem] right-3 z-[800] flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg ring-1 ring-slate-300 md:bottom-[4.5rem]"
+        >
+          <Icon name="settings" className="h-6 w-6" />
+        </button>
+        <button
+          type="button"
+          onClick={showMyLocation}
+          disabled={locating}
+          aria-label="Center the map on my location"
+          title="My location"
+          className="absolute bottom-10 right-3 z-[800] flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg ring-1 ring-slate-300 disabled:opacity-60 md:bottom-6"
+        >
+          <Icon name="locate" className={`h-6 w-6 ${locating ? 'animate-pulse' : ''} ${myLocation ? 'text-blue-600' : ''}`} />
+        </button>
       </main>
 
       <aside
@@ -496,28 +548,25 @@ export default function App() {
           {tab === 'plan' ? (
             <>
               <Controls
-                planType={planType}
-                onPlanTypeChange={setPlanType}
                 home={home}
-                startSource={startSource}
-                startPoint={startPoint}
-                onStartHome={() => {
-                  setStartSource('home');
-                  if (home) centerMap(home);
-                }}
-                onStartMyLocation={startAtMyLocation}
+                startKind={startKind}
+                start={start}
+                onChooseStart={chooseStart}
                 onSaveStartAsHome={() => {
                   if (startPoint && window.confirm('Use this start point as your home?')) {
                     changeHome(startPoint);
+                    setStartKind('home');
                     setNotice('Home saved.');
                   }
                 }}
                 locating={locating}
                 stops={stops}
+                onAddStop={() => startPicking({ kind: 'stop', index: stops.length })}
                 onRemoveStop={(i) => setStops((list) => list.filter((_, j) => j !== i))}
-                finishMode={finishMode}
-                onFinishModeChange={setFinishMode}
-                finishPoint={finishPoint}
+                finishKind={finishKind}
+                finish={finish}
+                onChooseFinish={chooseFinish}
+                custom={custom}
                 picking={picking}
                 onPick={startPicking}
                 useTarget={useTarget}
@@ -613,6 +662,33 @@ export default function App() {
         </div>
       </aside>
 
+      {showSettings && (
+        <Settings
+          home={home}
+          locating={locating}
+          onMoveHome={() => {
+            setShowSettings(false);
+            startPicking({ kind: 'home' });
+          }}
+          onHomeAtMyLocation={() => {
+            setShowSettings(false);
+            homeAtMyLocation();
+          }}
+          onRemoveHome={() => {
+            if (!window.confirm('Remove your saved home from this browser?')) return;
+            setHome(null);
+            clearHome();
+            if (startKind === 'home') setStartKind('map');
+            if (finishKind === 'home') setFinishKind('none');
+            setNotice('Home removed.');
+          }}
+          onShowIntro={() => {
+            setShowSettings(false);
+            setShowOnboarding(true);
+          }}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
       {showOnboarding && (
         <Onboarding
           onDone={() => {

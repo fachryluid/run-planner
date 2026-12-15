@@ -45,6 +45,14 @@ export function saveHome(home: Home): void {
   write(KEYS.home, JSON.stringify(home));
 }
 
+export function clearHome(): void {
+  try {
+    localStorage.removeItem(KEYS.home);
+  } catch {
+    /* nothing stored to remove */
+  }
+}
+
 export function loadPace(): string {
   const raw = read(KEYS.pace);
   return raw && parsePace(raw) !== null ? raw : DEFAULT_PACE;

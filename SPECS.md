@@ -155,7 +155,7 @@ run-planner/
 - Loading: "Finding routes…"
 - Error ramah, contoh: "No 3 km routes found from this point. Try moving your home marker to the nearest road."
 - Atribusi OSM & ORS selalu terlihat
-- Onboarding 3 langkah saat pertama buka: Set home → Choose distance → Generate routes
+- Onboarding 3 langkah saat pertama buka: Choose a start → Finish is optional → Generate routes
 
 ## Urutan Pengerjaan
 

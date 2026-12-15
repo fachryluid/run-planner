@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
-import { LOOP_MODES, MODE_LABELS, type Home, type LatLon, type LoopMode, type PickTarget, type PlanType, type Preferences } from '../types';
-import Icon from './Icon';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { LOOP_MODES, MODE_LABELS, type Home, type LatLon, type LoopMode, type PickTarget, type Preferences } from '../types';
+import Icon, { type IconName } from './Icon';
 
 export const QUICK_DISTANCES = [2, 3, 5, 7];
 export const MIN_KM = 1;
@@ -20,26 +20,28 @@ const MODE_HINTS: Record<LoopMode, string> = {
   outAndBack: 'Run out half the distance, return the same way.',
 };
 
-export type StartSource = 'home' | 'point';
-export type FinishMode = 'start' | 'point';
+/** How a start or finish point was chosen. The finish can also be left empty: back to the start. */
+export type PointKind = 'home' | 'location' | 'map';
+export type FinishKind = PointKind | 'none';
 
 interface Props {
-  planType: PlanType;
-  onPlanTypeChange: (t: PlanType) => void;
-
   home: Home | null;
-  startSource: StartSource;
-  startPoint: LatLon | null;
-  onStartHome: () => void;
-  onStartMyLocation: () => void;
+  startKind: PointKind;
+  /** The start, resolved (home or the chosen point); null until chosen. */
+  start: LatLon | null;
+  onChooseStart: (kind: PointKind) => void;
   onSaveStartAsHome: () => void;
   locating: boolean;
 
   stops: LatLon[];
+  onAddStop: () => void;
   onRemoveStop: (index: number) => void;
-  finishMode: FinishMode;
-  onFinishModeChange: (m: FinishMode) => void;
-  finishPoint: LatLon | null;
+  finishKind: FinishKind;
+  /** The finish, resolved; null when empty or not picked yet. */
+  finish: LatLon | null;
+  onChooseFinish: (kind: FinishKind) => void;
+  /** True when the finish or stops make this a route through the user's points rather than a loop. */
+  custom: boolean;
 
   picking: PickTarget | null;
   onPick: (target: PickTarget) => void;
@@ -92,39 +94,146 @@ function Segmented<T extends string>({
   );
 }
 
-function SmallButton(props: { onClick: () => void; children: ReactNode; active?: boolean; disabled?: boolean; label?: string }) {
-  return (
-    <button
-      type="button"
-      onClick={props.onClick}
-      disabled={props.disabled}
-      aria-label={props.label}
-      aria-pressed={props.active}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border-2 px-2.5 py-1.5 text-sm font-bold disabled:opacity-60 ${
-        props.active ? 'border-yellow-500 bg-yellow-100 text-slate-900' : 'border-slate-900 text-slate-900'
-      }`}
-    >
-      {props.children}
-    </button>
-  );
-}
-
 const isPicking = (picking: PickTarget | null, t: PickTarget) =>
   picking !== null && picking.kind === t.kind && (t.kind !== 'stop' || (picking.kind === 'stop' && picking.index === t.index));
 
+const KIND_LABELS: Record<PointKind, string> = { home: 'Home', location: 'My location', map: 'Point on map' };
+const KIND_ICONS: Record<PointKind, IconName> = { home: 'home', location: 'locate', map: 'pin' };
+
+/** Round badge matching the pin colors on the map. */
+function Badge({ label, color }: { label: string; color: string }) {
+  return (
+    <span className={`z-[1] flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white text-[11px] font-extrabold text-white shadow ${color}`}>
+      {label}
+    </span>
+  );
+}
+
+interface MenuItem {
+  key: string;
+  label: string;
+  icon?: IconName;
+  hint?: string;
+  onSelect: () => void;
+  disabled?: boolean;
+}
+
+/** A field that shows the chosen point and opens a short list of ways to set it. */
+function PointField(props: {
+  id: string;
+  badge: ReactNode;
+  label: string;
+  value: string | null;
+  placeholder: string;
+  icon?: IconName;
+  highlight?: boolean;
+  items: MenuItem[];
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative flex items-start gap-2">
+      <div className="pt-2.5">{props.badge}</div>
+      <div className="min-w-0 flex-1">
+        <button
+          type="button"
+          id={props.id}
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-haspopup="menu"
+          className={`flex w-full items-center gap-2 rounded-xl border-2 px-3 py-2 text-left ${
+            props.highlight ? 'border-yellow-500 bg-yellow-50' : 'border-slate-300 bg-white'
+          }`}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-bold uppercase tracking-wide text-slate-600">{props.label}</span>
+            <span className={`flex items-center gap-1.5 truncate font-bold ${props.value ? 'text-slate-900' : 'text-slate-500'}`}>
+              {props.value && props.icon && <Icon name={props.icon} />}
+              {props.value ?? props.placeholder}
+            </span>
+          </span>
+          <Icon name="chevron" className={`h-5 w-5 text-slate-600 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+        {open && (
+          <div role="menu" aria-labelledby={props.id} className="mt-1 overflow-hidden rounded-xl border-2 border-slate-200 bg-white shadow-lg">
+            {props.items.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                role="menuitem"
+                disabled={item.disabled}
+                onClick={() => {
+                  setOpen(false);
+                  item.onSelect();
+                }}
+                className="flex w-full items-center gap-2.5 border-b border-slate-100 px-3 py-2.5 text-left text-sm font-bold text-slate-900 last:border-b-0 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {item.icon ? <Icon name={item.icon} className="h-5 w-5" /> : <span className="h-5 w-5" />}
+                <span className="flex-1">
+                  {item.label}
+                  {item.hint && <span className="block text-xs font-semibold text-slate-600">{item.hint}</span>}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function Controls(props: Props) {
-  const custom = props.planType === 'custom';
+  const custom = props.custom;
   const distance = parseDistance(props.distanceText);
   const distanceNeeded = !custom || props.useTarget;
   const distanceInvalid = distanceNeeded && props.distanceText.trim() !== '' && distance === null;
-  const start = props.startSource === 'home' ? props.home : props.startPoint;
+  const pickingStart = isPicking(props.picking, { kind: 'start' });
+  const pickingFinish = isPicking(props.picking, { kind: 'finish' });
+  const pickingHome = props.picking?.kind === 'home';
 
   let blocker: string | null = null;
-  if (!start) blocker = props.startSource === 'home' ? 'Set your home or pick a start point first.' : 'Pick a start point on the map.';
-  else if (custom && props.finishMode === 'start' && props.stops.length === 0)
-    blocker = 'Add at least one stop, or use “Loop by distance” for a loop from the start.';
-  else if (custom && props.finishMode === 'point' && !props.finishPoint) blocker = 'Pick the finish on the map.';
+  if (!props.start)
+    blocker = props.startKind === 'home' && !props.home ? 'Set your home on the map first.' : 'Choose a start point.';
+  else if (props.finishKind !== 'none' && !props.finish) blocker = 'Choose the finish, or leave it empty for a loop.';
   else if (distanceNeeded && distance === null) blocker = 'Enter a distance.';
+
+  const pointItems = (choose: (k: PointKind) => void): MenuItem[] => [
+    {
+      key: 'home',
+      label: 'Home',
+      icon: 'home',
+      hint: props.home ? undefined : 'Not set yet: tap to set it on the map',
+      onSelect: () => choose('home'),
+    },
+    { key: 'location', label: props.locating ? 'Locating…' : 'My location', icon: 'locate', onSelect: () => choose('location'), disabled: props.locating },
+    { key: 'map', label: 'Pick on map', icon: 'pin', onSelect: () => choose('map') },
+  ];
+
+  const startItems: MenuItem[] = [
+    ...pointItems(props.onChooseStart),
+    ...(props.startKind !== 'home' && props.start
+      ? [{ key: 'save', label: 'Save this start as home', onSelect: props.onSaveStartAsHome }]
+      : []),
+  ];
+  const finishItems: MenuItem[] = [
+    { key: 'none', label: 'Back to start', icon: 'turnaround', hint: 'A loop of your distance', onSelect: () => props.onChooseFinish('none') },
+    ...pointItems(props.onChooseFinish),
+  ];
+
+  const pointValue = (kind: PointKind, point: LatLon | null, picking: boolean) => {
+    if (kind === 'home') return props.home ? 'Home' : null;
+    if (picking) return null;
+    return point ? KIND_LABELS[kind] : null;
+  };
 
   return (
     <form
@@ -134,118 +243,87 @@ export default function Controls(props: Props) {
         props.onGenerate();
       }}
     >
-      <section>
-        <p className="text-sm font-bold text-slate-900">Route type</p>
-        <div className="mt-1">
-          <Segmented
-            label="Route type"
-            value={props.planType}
-            onChange={props.onPlanTypeChange}
-            options={[
-              { value: 'loop', label: 'Loop by distance' },
-              { value: 'custom', label: 'Through my points' },
-            ]}
-          />
-        </div>
-        <p className="mt-1 text-sm text-slate-700">
-          {custom
-            ? 'Pick a start, stops and a finish (or back to start). A distance is optional.'
-            : 'Routes of your distance from the start point, back to it.'}
-        </p>
-      </section>
+      <section className="space-y-2" aria-label="Route points">
+        <div className="relative space-y-2">
+        {/* Dotted line joining the badges, like the route it describes. */}
+        <span className="absolute bottom-7 left-[13px] top-6 border-l-2 border-dotted border-slate-400" aria-hidden="true" />
+        <PointField
+          id="start-field"
+          badge={<Badge label="S" color="bg-green-600" />}
+          label="Start"
+          value={pointValue(props.startKind, props.start, pickingStart)}
+          placeholder={pickingStart || (props.startKind === 'home' && pickingHome) ? 'Tap the map…' : 'Choose a start'}
+          icon={KIND_ICONS[props.startKind]}
+          highlight={pickingStart}
+          items={startItems}
+        />
 
-      <section className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-bold text-slate-900">Start</p>
-          <button
-            type="button"
-            onClick={() => props.onPick({ kind: 'home' })}
-            className="text-sm font-bold text-slate-700 underline"
-          >
-            {props.home ? 'Change home' : 'Set home'}
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <SmallButton onClick={props.onStartHome} active={props.startSource === 'home'} disabled={!props.home}>
-            <Icon name="home" />
-            Home
-          </SmallButton>
-          <SmallButton onClick={props.onStartMyLocation} disabled={props.locating}>
-            <Icon name="locate" />
-            {props.locating ? 'Locating…' : 'My location'}
-          </SmallButton>
-          <SmallButton onClick={() => props.onPick({ kind: 'start' })} active={isPicking(props.picking, { kind: 'start' })}>
-            <Icon name="pin" />
-            Pick on map
-          </SmallButton>
-        </div>
-        <p className="text-sm text-slate-700">
-          {props.startSource === 'home'
-            ? props.home
-              ? 'Starting at home.'
-              : 'No home yet: tap “Set home”, or pick a start point.'
-            : props.startPoint
-              ? `Starting at ${fmt(props.startPoint)} (S on the map).`
-              : 'Tap the map to set the start.'}
-          {props.startSource === 'point' && props.startPoint && (
-            <>
-              {' '}
-              <button type="button" onClick={props.onSaveStartAsHome} className="font-bold underline">
-                Save as home
-              </button>
-            </>
-          )}
-        </p>
-      </section>
-
-      {custom && (
-        <section className="space-y-2">
-          <p className="text-sm font-bold text-slate-900">Stops (in order)</p>
-          {props.stops.length > 0 && (
-            <ol className="space-y-1">
-              {props.stops.map((s, i) => (
-                <li key={i} className="flex items-center gap-2 rounded-lg bg-slate-100 px-2 py-1.5 text-sm">
-                  <span className="flex h-6 w-8 items-center justify-center rounded bg-violet-600 text-xs font-extrabold text-white">P{i + 1}</span>
-                  <span className="flex-1 text-slate-800">{fmt(s)}</span>
-                  <SmallButton onClick={() => props.onPick({ kind: 'stop', index: i })} active={isPicking(props.picking, { kind: 'stop', index: i })}>
-                    Move
-                  </SmallButton>
-                  <button type="button" onClick={() => props.onRemoveStop(i)} className="rounded p-1 text-slate-700 hover:bg-slate-200" aria-label={`Remove stop ${i + 1}`}>
-                    <Icon name="x" />
-                  </button>
-                </li>
-              ))}
-            </ol>
-          )}
-          <SmallButton
-            onClick={() => props.onPick({ kind: 'stop', index: props.stops.length })}
-            active={isPicking(props.picking, { kind: 'stop', index: props.stops.length })}
-            disabled={props.stops.length >= MAX_STOPS}
-          >
-            <Icon name="plus" />
-            Add stop
-          </SmallButton>
-
-          <p className="pt-1 text-sm font-bold text-slate-900">Finish</p>
-          <Segmented
-            label="Finish"
-            value={props.finishMode}
-            onChange={props.onFinishModeChange}
-            options={[
-              { value: 'start', label: 'Back to start' },
-              { value: 'point', label: 'Somewhere else' },
-            ]}
-          />
-          {props.finishMode === 'point' && (
-            <div className="flex items-center gap-2 text-sm text-slate-700">
-              <span className="flex-1">{props.finishPoint ? `Finish at ${fmt(props.finishPoint)} (F on the map).` : 'No finish yet.'}</span>
-              <SmallButton onClick={() => props.onPick({ kind: 'finish' })} active={isPicking(props.picking, { kind: 'finish' })}>
-                {props.finishPoint ? 'Move' : 'Pick on map'}
-              </SmallButton>
+        {props.stops.map((s, i) => {
+          const moving = isPicking(props.picking, { kind: 'stop', index: i });
+          return (
+            <div key={i} className="flex items-center gap-2">
+              <Badge label={`P${i + 1}`} color="bg-violet-600" />
+              <div
+                className={`flex min-w-0 flex-1 items-center gap-1 rounded-xl border-2 py-1 pl-3 pr-1 ${
+                  moving ? 'border-yellow-500 bg-yellow-50' : 'border-slate-300'
+                }`}
+              >
+                <span className="min-w-0 flex-1 truncate text-sm font-bold text-slate-900">
+                  {moving ? 'Tap the map…' : `Stop ${i + 1}`}
+                  <span className="ml-1.5 font-semibold text-slate-600">{fmt(s)}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => props.onPick({ kind: 'stop', index: i })}
+                  className="rounded-lg px-2 py-1 text-sm font-bold text-slate-700 underline hover:bg-slate-100"
+                >
+                  Move
+                </button>
+                <button type="button" onClick={() => props.onRemoveStop(i)} className="rounded-lg p-1.5 text-slate-700 hover:bg-slate-100" aria-label={`Remove stop ${i + 1}`}>
+                  <Icon name="x" />
+                </button>
+              </div>
             </div>
-          )}
-        </section>
-      )}
+          );
+        })}
+
+        {props.stops.length < MAX_STOPS && (
+          <div className="flex items-center gap-2">
+            <span className="flex w-7 justify-center">
+              <span className="z-[1] h-2.5 w-2.5 rounded-full bg-slate-400" />
+            </span>
+            <button
+              type="button"
+              onClick={props.onAddStop}
+              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-sm font-bold ${
+                isPicking(props.picking, { kind: 'stop', index: props.stops.length }) ? 'bg-yellow-100 text-slate-900' : 'text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              <Icon name="plus" />
+              {isPicking(props.picking, { kind: 'stop', index: props.stops.length }) ? 'Tap the map to place the stop' : 'Add a stop on the way'}
+            </button>
+          </div>
+        )}
+
+        <PointField
+          id="finish-field"
+          badge={<Badge label="F" color={props.finishKind === 'none' ? 'bg-slate-400' : 'bg-red-600'} />}
+          label="Finish (optional)"
+          value={props.finishKind === 'none' ? 'Back to start' : pointValue(props.finishKind, props.finish, pickingFinish)}
+          placeholder={pickingFinish ? 'Tap the map…' : 'Choose a finish'}
+          icon={props.finishKind === 'none' ? 'turnaround' : KIND_ICONS[props.finishKind]}
+          highlight={pickingFinish}
+          items={finishItems}
+        />
+        </div>
+        <p className="pl-9 text-sm text-slate-700">
+          {custom
+            ? props.stops.length > 0
+              ? `Through ${props.stops.length} stop${props.stops.length === 1 ? '' : 's'} in order${props.finishKind === 'none' ? ', back to the start' : ' to the finish'}.`
+              : 'Straight from start to finish.'
+            : 'A loop from the start: pick a distance and a mode below.'}
+        </p>
+      </section>
 
       <section>
         {custom ? (
