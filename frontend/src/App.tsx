@@ -380,8 +380,10 @@ export default function App() {
     <div className="relative h-full overflow-clip md:flex">
       <main
         className={`absolute inset-x-0 top-0 transition-[bottom] duration-200 md:relative md:inset-auto md:order-2 md:h-full md:flex-1 ${
-          MAP_BOTTOM_CLASS[sheet]
+          sheetDrag.dragHeight === null ? MAP_BOTTOM_CLASS[sheet] : 'transition-none'
         }`}
+        // While the sheet is dragged, the map follows its edge so no gap opens below the map.
+        style={sheetDrag.dragHeight === null ? undefined : { bottom: sheetDrag.dragHeight - 16 }}
       >
         {picking && (
           <div className="absolute inset-x-2 top-2 z-[1100] flex flex-wrap items-center gap-2 rounded-xl bg-slate-900/95 p-2 pl-3 text-sm font-bold text-white shadow-lg md:left-14 md:right-auto">

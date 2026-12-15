@@ -10,7 +10,8 @@ body,
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: #0f172a;
-  background: #0f172a;
+  /* Same as the map background, so any gap behind the sheet looks like map, not a dark hole. */
+  background: #e2e8f0;
   -webkit-tap-highlight-color: transparent;
 }
 
