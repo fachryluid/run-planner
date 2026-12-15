@@ -97,6 +97,7 @@ export default function App() {
   }, [selected, hoverIndex]);
 
   const resultsRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const start = startSource === 'home' ? home : startPoint;
 
   const centerMap = (p: LatLon) => {
@@ -254,7 +255,14 @@ export default function App() {
       setRoutes(views);
       setSelectedId(views[0]?.id ?? null);
       setFitKey((k) => k + 1);
-      window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+      // Scroll only the panel: scrollIntoView would also scroll the clipped page wrapper on mobile.
+      window.setTimeout(() => {
+        const panel = panelRef.current;
+        const results = resultsRef.current;
+        if (!panel || !results) return;
+        const top = results.getBoundingClientRect().top - panel.getBoundingClientRect().top + panel.scrollTop - 8;
+        panel.scrollTo({ top, behavior: 'smooth' });
+      }, 50);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
     } finally {
@@ -364,7 +372,7 @@ export default function App() {
   const viewingFavorite = routes.length === 1 && routes[0].favoriteId !== undefined;
 
   return (
-    <div className="relative h-full overflow-hidden md:flex">
+    <div className="relative h-full overflow-clip md:flex">
       <main
         className={`absolute inset-x-0 top-0 transition-[bottom] duration-200 md:relative md:inset-auto md:order-2 md:h-full md:flex-1 ${
           sheetOpen ? 'bottom-[calc(58dvh_-_1rem)]' : 'bottom-[calc(8.5rem_-_1rem)]'
@@ -455,7 +463,7 @@ export default function App() {
           </nav>
         </header>
 
-        <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-6">
+        <div ref={panelRef} className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-6">
           {keyMissing && (
             <div className="rounded-xl border-2 border-red-700 bg-red-50 p-3 text-sm font-bold text-red-800" role="alert">
               OpenRouteService API key is not set.
