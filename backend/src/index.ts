@@ -14,6 +14,7 @@ const staticDir = process.env.STATIC_DIR ?? path.resolve(here, '../../frontend/d
 const app = createApp({
   getApiKey: () => (process.env.ORS_API_KEY ?? '').trim(),
   staticDir,
+  siteUrl: process.env.SITE_URL,
 });
 
 const server = serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, (info) => {

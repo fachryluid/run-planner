@@ -2,14 +2,84 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- __SITE_URL__ is replaced with the site's origin (https://your-domain) by the server, and by Vite in development. -->
+    <title>run-planner – Free running route planner for your distance</title>
+    <meta
+      name="description"
+      content="Plan running routes of 1–30 km on a map: loops, out & back or your own stops, from home, your location or anywhere. Elevation, pace time, numbered arrows and PNG export. Free, no login."
+    />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <link rel="canonical" href="__SITE_URL__/" />
     <meta name="theme-color" content="#0f172a" />
-    <meta name="description" content="Free running route planner: pick a distance and get loop or out-and-back routes from home." />
-    <title>run-planner</title>
+    <meta name="color-scheme" content="light" />
+    <meta name="application-name" content="run-planner" />
+    <meta name="apple-mobile-web-app-title" content="run-planner" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Open Graph (Facebook, WhatsApp, LinkedIn, Telegram, Slack…) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="run-planner" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="__SITE_URL__/" />
+    <meta property="og:title" content="run-planner – Running routes for your distance" />
+    <meta
+      property="og:description"
+      content="Loops, out & back or your own stops, from home or anywhere on the map. Elevation, pace time and numbered direction arrows. Free, no login."
+    />
+    <meta property="og:image" content="__SITE_URL__/og-image.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="run-planner: a yellow running loop with numbered arrows on a street map" />
+
+    <!-- X / Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="run-planner – Running routes for your distance" />
+    <meta
+      name="twitter:description"
+      content="Loops, out & back or your own stops, from home or anywhere on the map. Free, no login."
+    />
+    <meta name="twitter:image" content="__SITE_URL__/og-image.png" />
+    <meta name="twitter:image:alt" content="run-planner: a yellow running loop with numbered arrows on a street map" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "run-planner",
+        "url": "__SITE_URL__/",
+        "image": "__SITE_URL__/og-image.png",
+        "description": "Plan running routes of 1–30 km on a map: loops, out & back or your own stops, from home, your location or anywhere. Elevation, pace time, numbered arrows and PNG export.",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width: 40rem; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif">
+        <h1>run-planner – free running route planner</h1>
+        <p>
+          Pick a distance from 1 to 30 km and get running routes on a map: short loops repeated near you, one big loop
+          with few repeated roads, out &amp; back routes, or a route through your own stops to a finish. Start from
+          home, your current location or any point on the map. Every route shows distance, elevation, estimated time
+          from your pace and numbered direction arrows, and can be saved or downloaded as a PNG.
+        </p>
+        <p><strong>run-planner needs JavaScript.</strong> Please enable it to plan routes.</p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

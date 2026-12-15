@@ -16,6 +16,7 @@ A free, no-login website that suggests running routes for a target distance, fro
 - Numbered direction arrows (1, 2, 3…) on the map and in the PNG show which way to run; S/F marks start and finish (S and F when they differ).
 - Every route card shows distance, ascent/descent, estimated time from your pace (mm:ss per km) and mode info. Tap a card for the elevation profile; hover or tap the chart to see that point on the map.
 - Save favorites (kept in the browser), rename, delete, open them on the map, export/import them as JSON, and download a 1080×1350 PNG of any route.
+- Shares well: title/description, Open Graph and X/Twitter card with a 1200×630 image, canonical URL, JSON-LD (`WebApplication`), web app manifest and icons, `robots.txt` and `sitemap.xml`.
 
 Routes come from [openrouteservice](https://openrouteservice.org) (ORS). The backend calls ORS for the browser, so **the API key never reaches the browser**. There is no login, no database and no tracking.
 
@@ -154,6 +155,12 @@ In the generated `fly.toml`, make sure `internal_port = 8080` under `[http_servi
   interval = "30s"
   timeout = "5s"
 ```
+
+## SEO and sharing
+
+`frontend/index.html` holds the meta tags. Absolute URLs (canonical, `og:url`, `og:image`, JSON-LD) are written as `__SITE_URL__`: the backend replaces it with `SITE_URL` (Docker sets `https://APP_DOMAIN`) or, when that is empty, with the request's host and `X-Forwarded-Proto`; Vite fills in its own origin during `npm run dev`. The backend also serves `/robots.txt` (API disallowed) and `/sitemap.xml`, and answers 404 for unknown paths (the app has one page).
+
+The share image and icons in `frontend/public/` (`og-image.png`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`) are rendered from the SVG sources in `frontend/design/`. After editing a source, render it again at the same size with any SVG-to-PNG tool (they were made with `@resvg/resvg-js`). Check a deployed page with a link preview tool such as the Facebook Sharing Debugger or opengraph.xyz.
 
 ## API
 

@@ -4,6 +4,7 @@ import { TtlCache, cacheKey, roundStart } from './cache.js';
 import { MESSAGES, OrsError, createOrsClient, type OrsClient } from './ors.js';
 import { RateLimiter } from './rateLimit.js';
 import { NoRoutesError, planRoutes } from './search.js';
+import { normalizeSiteUrl, robotsTxt, siteUrlFor, sitemapXml } from './site.js';
 import { staticHandler } from './static.js';
 import { MODES, type Mode, type RouteResult, type SearchParams } from './types.js';
 
@@ -42,6 +43,8 @@ export interface AppOptions {
   getApiKey: () => string;
   createClient?: (apiKey: string) => OrsClient;
   staticDir?: string;
+  /** Public origin, e.g. https://run.example.com (SITE_URL). Falls back to the request's host. */
+  siteUrl?: string;
   cacheTtlMs?: number;
   rateLimit?: { limit: number; windowMs: number };
 }
@@ -180,7 +183,18 @@ export function createApp(options: AppOptions) {
 
   app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 
-  if (options.staticDir) app.get('*', staticHandler(options.staticDir));
+  const configuredSite = normalizeSiteUrl(options.siteUrl);
+  const siteUrlOf = (c: Context) => siteUrlFor(c, configuredSite);
+  app.get('/robots.txt', (c) =>
+    c.body(robotsTxt(siteUrlOf(c)), 200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }),
+  );
+  app.get('/sitemap.xml', (c) => {
+    const site = siteUrlOf(c);
+    if (!site) return c.text('Not found', 404);
+    return c.body(sitemapXml(site), 200, { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+  });
+
+  if (options.staticDir) app.get('*', staticHandler(options.staticDir, siteUrlOf));
 
   return app;
 }

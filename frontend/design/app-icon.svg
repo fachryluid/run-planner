@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+  <!-- Full-bleed square (platforms round/mask it themselves); artwork kept inside the 80% safe zone. -->
+  <rect width="64" height="64" fill="#0f172a"/>
+  <g transform="translate(6.4 6.4) scale(0.8)">
+    <path d="M14 46c6-14 14-4 20-18s14-8 16-14" fill="none" stroke="#facc15" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="14" cy="46" r="5" fill="#22c55e"/>
+  </g>
+</svg>

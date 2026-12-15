@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <pattern id="streets" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)">
+      <path d="M0 30H60M30 0V60" stroke="#1e293b" stroke-width="6"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#0f172a"/>
+  <rect x="690" y="0" width="510" height="630" fill="url(#streets)"/>
+  <!-- route loop -->
+  <path d="M760 470 L740 330 L840 250 L980 210 L1090 290 L1060 420 L930 500 Z" fill="none" stroke="#ffffff" stroke-width="22" stroke-linejoin="round" opacity="0.9"/>
+  <path d="M760 470 L740 330 L840 250 L980 210 L1090 290 L1060 420 L930 500 Z" fill="none" stroke="#facc15" stroke-width="12" stroke-linejoin="round"/>
+  <!-- numbered arrows -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="24" fill="#fff" text-anchor="middle">
+    <g transform="translate(750 400)"><circle r="24" fill="#0f172a" stroke="#fff" stroke-width="4"/><text y="9">1</text></g>
+    <g transform="translate(910 230)"><circle r="24" fill="#0f172a" stroke="#fff" stroke-width="4"/><text y="9">2</text></g>
+    <g transform="translate(1075 355)"><circle r="24" fill="#0f172a" stroke="#fff" stroke-width="4"/><text y="9">3</text></g>
+    <g transform="translate(845 485)"><circle r="24" fill="#0f172a" stroke="#fff" stroke-width="4"/><text y="9">4</text></g>
+  </g>
+  <g transform="translate(760 470)">
+    <circle r="30" fill="#16a34a" stroke="#fff" stroke-width="5"/>
+    <text y="8" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="20" fill="#fff" text-anchor="middle">S/F</text>
+  </g>
+  <!-- text -->
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <text x="72" y="150" font-size="30" font-weight="700" fill="#facc15" letter-spacing="3">RUN-PLANNER</text>
+    <text x="72" y="240" font-size="68" font-weight="800" fill="#ffffff">Running routes</text>
+    <text x="72" y="320" font-size="68" font-weight="800" fill="#ffffff">for your distance</text>
+    <text x="72" y="395" font-size="30" fill="#cbd5e1">Loops, out &amp; back or your own stops,</text>
+    <text x="72" y="437" font-size="30" fill="#cbd5e1">from home or anywhere on the map.</text>
+    <g transform="translate(72 495)">
+      <rect width="330" height="60" rx="30" fill="#facc15"/>
+      <text x="165" y="40" font-size="26" font-weight="800" fill="#0f172a" text-anchor="middle">Free · No login</text>
+    </g>
+  </g>
+</svg>

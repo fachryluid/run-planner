@@ -13,7 +13,7 @@ Production runs as one Docker container behind the shared `nginx-proxy` + `nginx
 | Database | None. `mysql-shared` is not used and the container is not given database access | REPO-VERIFIED |
 | Workers / scheduler | None | REPO-VERIFIED |
 | Persistent data | None (route cache and rate limit live in memory and reset on restart); root filesystem is read-only | REPO-VERIFIED |
-| Variables | `ORS_API_KEY` (secret, runtime), `APP_DOMAIN`, `LETSENCRYPT_EMAIL`, `PROXY_NETWORK`, `MEM_LIMIT`, `DEPLOY_BRANCH` (runtime/compose). No build-time variables; the frontend contains no secrets | REPO-VERIFIED (`.env.example`) |
+| Variables | `ORS_API_KEY` (secret, runtime), `APP_DOMAIN` (also gives `SITE_URL=https://APP_DOMAIN` for canonical/Open Graph URLs and the sitemap), `LETSENCRYPT_EMAIL`, `PROXY_NETWORK`, `MEM_LIMIT`, `DEPLOY_BRANCH` (runtime/compose). No build-time variables; the frontend contains no secrets | REPO-VERIFIED (`.env.example`) |
 | Proxy headers | Rate limit uses `X-Real-IP` (set by nginx-proxy), then `X-Forwarded-For` | REPO-VERIFIED (`clientIp` in `backend/src/app.ts`) |
 | Proxy `nginx-proxy`, ACME `nginx-proxy-acme`, network `shared-network` | Names from the Jejakode guide | DOCUMENTED-DEFAULT, not yet checked on the VPS |
 | Domain, VPS address, deploy branch | Not yet chosen | ASSUMPTION: needs your answer |
@@ -47,7 +47,7 @@ Note: other containers on `shared-network` can reach the app directly and set th
 4. **Secrets**: `cp .env.example .env && chmod 600 .env`, then fill `ORS_API_KEY`, `APP_DOMAIN`, `LETSENCRYPT_EMAIL`. Never commit `.env`.
 5. **Make the script executable** once: `chmod +x redeploy.sh` (in Git: `git update-index --chmod=+x redeploy.sh`).
 6. Start it with `./redeploy.sh` (it builds, starts, waits for health and checks HTTPS). For the very first run before DNS has spread, use `./redeploy.sh --skip-public-check` and check HTTPS later.
-7. Verify: `curl -I http://<APP_DOMAIN>` redirects to HTTPS; `curl https://<APP_DOMAIN>/api/health` shows `"status":"ok","orsKeySet":true`; open the site, generate a route.
+7. Verify: `curl -I http://<APP_DOMAIN>` redirects to HTTPS; `curl -s https://<APP_DOMAIN>/ | grep og:image` shows `https://<APP_DOMAIN>/og-image.png`; `curl https://<APP_DOMAIN>/robots.txt`; `curl https://<APP_DOMAIN>/api/health` shows `"status":"ok","orsKeySet":true`; open the site, generate a route.
 
 ## Redeploy: `./redeploy.sh`
 

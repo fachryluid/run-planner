@@ -13,6 +13,8 @@ services:
       ORS_API_KEY: ${ORS_API_KEY:?Set ORS_API_KEY in .env}
       PORT: "8080"
       NODE_ENV: production
+      # Absolute URLs in the page head (canonical, Open Graph, sitemap).
+      SITE_URL: https://${APP_DOMAIN:?Set APP_DOMAIN in .env}
       # nginx-proxy / acme-companion routing (this is the only HTTP service).
       VIRTUAL_HOST: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
       VIRTUAL_PORT: "8080"
