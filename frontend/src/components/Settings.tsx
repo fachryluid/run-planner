@@ -91,6 +91,18 @@ export default function Settings(props: Props) {
               </a>
               .
             </p>
+            <a
+              href="https://github.com/fachryluid/run-planner"
+              target="_blank"
+              rel="noreferrer"
+              className={rowButton}
+            >
+              <Icon name="github" className="h-5 w-5" />
+              <span className="flex-1">
+                Contribute on GitHub
+                <span className="block text-xs font-semibold text-slate-600">Report a bug, suggest an idea or send a pull request</span>
+              </span>
+            </a>
           </Section>
         </div>
       </div>

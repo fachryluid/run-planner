@@ -464,25 +464,28 @@ export default function App() {
           centerKey={centerKey}
           centerOn={centerOn}
         />
-        <button
-          type="button"
-          onClick={() => setShowSettings(true)}
-          aria-label="Settings"
-          title="Settings"
-          className="absolute bottom-[6.5rem] right-3 z-[800] flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg ring-1 ring-slate-300 md:bottom-[4.5rem]"
-        >
-          <Icon name="settings" className="h-6 w-6" />
-        </button>
-        <button
-          type="button"
-          onClick={showMyLocation}
-          disabled={locating}
-          aria-label="Center the map on my location"
-          title="My location"
-          className="absolute bottom-10 right-3 z-[800] flex h-11 w-11 items-center justify-center rounded-full bg-white text-slate-900 shadow-lg ring-1 ring-slate-300 disabled:opacity-60 md:bottom-6"
-        >
-          <Icon name="locate" className={`h-6 w-6 ${locating ? 'animate-pulse' : ''} ${myLocation ? 'text-blue-600' : ''}`} />
-        </button>
+        {/* Map buttons, stacked as one group just above the sheet. */}
+        <div className="absolute bottom-10 right-3 z-[800] flex flex-col divide-y divide-slate-200 overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-slate-300 md:bottom-6">
+          <button
+            type="button"
+            onClick={() => setShowSettings(true)}
+            aria-label="Settings"
+            title="Settings"
+            className="flex h-11 w-11 items-center justify-center text-slate-900 hover:bg-slate-50"
+          >
+            <Icon name="settings" className="h-6 w-6" />
+          </button>
+          <button
+            type="button"
+            onClick={showMyLocation}
+            disabled={locating}
+            aria-label="Center the map on my location"
+            title="My location"
+            className="flex h-11 w-11 items-center justify-center text-slate-900 hover:bg-slate-50 disabled:opacity-60"
+          >
+            <Icon name="locate" className={`h-6 w-6 ${locating ? 'animate-pulse' : ''} ${myLocation ? 'text-blue-600' : ''}`} />
+          </button>
+        </div>
       </main>
 
       <aside
