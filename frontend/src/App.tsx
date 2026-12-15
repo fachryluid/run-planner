@@ -25,6 +25,7 @@ import {
 } from './lib/storage';
 import type { Favorite, Home, LatLon, LoopMode, PickTarget, PlanType, Preferences, RouteRequest, RouteView } from './types';
 import Icon from './components/Icon';
+import { MAP_BOTTOM_CLASS, SHEET_HEIGHT_CLASS, useSheetDrag, type SheetSnap } from './lib/sheet';
 
 type Tab = 'plan' | 'favorites';
 
@@ -74,7 +75,11 @@ export default function App() {
   const [favorites, setFavorites] = useState<Favorite[]>(() => loadFavorites());
   const [exportingId, setExportingId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('plan');
-  const [sheetOpen, setSheetOpen] = useState(true);
+  const [sheet, setSheet] = useState<SheetSnap>('half');
+  const sheetOpen = sheet !== 'peek';
+  // Opening keeps a full sheet full; closing drops to the peek strip.
+  const setSheetOpen = (open: boolean) => setSheet((s) => (open ? (s === 'peek' ? 'half' : s) : 'peek'));
+  const sheetDrag = useSheetDrag(sheet, setSheet);
   const [showOnboarding, setShowOnboarding] = useState(() => !isOnboarded());
 
   useEffect(() => {
@@ -375,7 +380,7 @@ export default function App() {
     <div className="relative h-full overflow-clip md:flex">
       <main
         className={`absolute inset-x-0 top-0 transition-[bottom] duration-200 md:relative md:inset-auto md:order-2 md:h-full md:flex-1 ${
-          sheetOpen ? 'bottom-[calc(58dvh_-_1rem)]' : 'bottom-[calc(8.5rem_-_1rem)]'
+          MAP_BOTTOM_CLASS[sheet]
         }`}
       >
         {picking && (
@@ -428,40 +433,43 @@ export default function App() {
 
       <aside
         className={`absolute inset-x-0 bottom-0 z-[1000] flex flex-col rounded-t-2xl bg-white shadow-[0_-8px_24px_rgba(0,0,0,0.25)] transition-[height] duration-200 md:static md:order-1 md:h-full md:w-[420px] md:shrink-0 md:rounded-none md:shadow-xl ${
-          sheetOpen ? 'h-[58dvh]' : 'h-[8.5rem]'
+          sheetDrag.dragHeight === null ? SHEET_HEIGHT_CLASS[sheet] : 'transition-none'
         }`}
+        style={sheetDrag.dragHeight === null ? undefined : { height: sheetDrag.dragHeight }}
       >
-        <button
-          type="button"
-          onClick={() => setSheetOpen((o) => !o)}
-          className="flex w-full flex-col items-center pt-2 md:hidden"
-          aria-expanded={sheetOpen}
-          aria-label={sheetOpen ? 'Show more map' : 'Show panel'}
-        >
-          <span className="h-1.5 w-12 rounded-full bg-slate-400" />
-        </button>
+        <div className="touch-none select-none md:touch-auto md:select-auto" {...sheetDrag.handlers}>
+          <button
+            type="button"
+            onClick={() => setSheet((s) => (s === 'peek' ? 'half' : 'peek'))}
+            className="flex w-full flex-col items-center pt-2 md:hidden"
+            aria-expanded={sheetOpen}
+            aria-label={sheetOpen ? 'Show more map' : 'Show panel'}
+          >
+            <span className="h-1.5 w-12 rounded-full bg-slate-400" />
+          </button>
 
-        <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-2 md:pt-4">
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-            run<span className="text-yellow-500">-</span>planner
-          </h1>
-          <nav className="flex rounded-lg bg-slate-200 p-1 text-sm font-bold" aria-label="Panel">
-            {(['plan', 'favorites'] as Tab[]).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => {
-                  setTab(t);
-                  setSheetOpen(true);
-                }}
-                aria-current={tab === t}
-                className={`rounded-md px-3 py-1 ${tab === t ? 'bg-slate-900 text-white' : 'text-slate-900'}`}
-              >
-                {t === 'plan' ? 'Plan' : `Favorites (${favorites.length})`}
-              </button>
-            ))}
-          </nav>
-        </header>
+          <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-2 md:pt-4">
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+              run<span className="text-yellow-500">-</span>planner
+            </h1>
+            <nav className="flex rounded-lg bg-slate-200 p-1 text-sm font-bold" aria-label="Panel">
+              {(['plan', 'favorites'] as Tab[]).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => {
+                    setTab(t);
+                    setSheetOpen(true);
+                  }}
+                  aria-current={tab === t}
+                  className={`rounded-md px-3 py-1 ${tab === t ? 'bg-slate-900 text-white' : 'text-slate-900'}`}
+                >
+                  {t === 'plan' ? 'Plan' : `Favorites (${favorites.length})`}
+                </button>
+              ))}
+            </nav>
+          </header>
+        </div>
 
         <div ref={panelRef} className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 pb-6">
           {keyMissing && (
