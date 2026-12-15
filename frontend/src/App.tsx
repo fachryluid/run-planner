@@ -24,6 +24,7 @@ import {
   todayStamp,
 } from './lib/storage';
 import type { Favorite, Home, LatLon, LoopMode, PickTarget, PlanType, Preferences, RouteRequest, RouteView } from './types';
+import Icon from './components/Icon';
 
 type Tab = 'plan' | 'favorites';
 
@@ -463,8 +464,8 @@ export default function App() {
           {error && (
             <div className="flex items-start gap-2 rounded-xl border-2 border-red-700 bg-red-50 p-3 text-sm font-semibold text-red-800" role="alert">
               <span className="flex-1">{error}</span>
-              <button type="button" onClick={() => setError(null)} className="font-bold" aria-label="Dismiss">
-                ✕
+              <button type="button" onClick={() => setError(null)} className="rounded p-0.5 hover:bg-red-100" aria-label="Dismiss">
+                <Icon name="x" className="h-5 w-5" />
               </button>
             </div>
           )}
@@ -567,8 +568,12 @@ export default function App() {
                       disabled={loadingMore || loading || round >= MAX_ROUND}
                       className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-900 px-4 py-2.5 font-extrabold text-slate-900 disabled:opacity-60"
                     >
-                      {loadingMore && <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-900 border-t-transparent" />}
-                      {loadingMore ? 'Finding more routes…' : round >= MAX_ROUND ? 'No more variations' : '+ Generate more routes'}
+                      {loadingMore ? (
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-900 border-t-transparent" />
+                      ) : (
+                        round < MAX_ROUND && <Icon name="plus" className="h-5 w-5" strokeWidth={2.75} />
+                      )}
+                      {loadingMore ? 'Finding more routes…' : round >= MAX_ROUND ? 'No more variations' : 'Generate more routes'}
                     </button>
                   )}
                 </section>

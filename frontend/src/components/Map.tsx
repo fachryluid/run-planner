@@ -15,6 +15,7 @@ import {
 import type { Home, LatLon, PickTarget, RouteView } from '../types';
 import { numberedArrowIcon, routeArrows } from '../lib/arrows';
 import { ROUTE_COLORS, isClosed } from '../lib/routes';
+import { iconSvg } from './Icon';
 
 interface Props {
   home: Home | null;
@@ -61,7 +62,7 @@ function badgeIcon(text: string, bg: string) {
 const startFinishIcon = badgeIcon('S/F', '#16a34a');
 const startOnlyIcon = badgeIcon('S', '#16a34a');
 const finishOnlyIcon = badgeIcon('F', '#dc2626');
-const turnIcon = badgeIcon('↺', '#d97706');
+const turnIcon = badgeIcon(iconSvg('turnaround', 18, '#fff', 3), '#d97706');
 
 /** Teardrop pin for a planned point (start, stop, finish); a different shape from the round route badges. */
 function pinIcon(label: string, bg: string, active: boolean) {

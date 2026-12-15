@@ -5,6 +5,7 @@ import { estimateLabel, formatPace } from './pace';
 import { numberedArrowIcon, routeArrows } from './arrows';
 import { downloadBlob, pngFileName } from './storage';
 import { isClosed } from './routes';
+import { iconSvg } from '../components/Icon';
 
 export const PNG_WIDTH = 1080;
 export const PNG_HEIGHT = 1350;
@@ -111,9 +112,16 @@ export async function exportRoutePng(view: RouteView, paceSecPerKm: number): Pro
     );
     return box;
   };
+  const upDownStat = (ascent: number, descent: number) => {
+    const box = stat('Up / Down', '');
+    const value = box.lastElementChild as HTMLElement;
+    Object.assign(value.style, { display: 'flex', alignItems: 'center', gap: '4px' });
+    value.innerHTML = `${iconSvg('up', 32, '#0f172a', 3)}<span>${ascent} m</span><span style="width:12px"></span>${iconSvg('down', 32, '#0f172a', 3)}<span>${descent} m</span>`;
+    return box;
+  };
   stats.append(
     stat('Distance', `${view.distanceKm.toFixed(1)} km`),
-    stat('Up / Down', `↑${view.ascent} m ↓${view.descent} m`),
+    upDownStat(view.ascent, view.descent),
     stat(`Est. time @ ${formatPace(paceSecPerKm)}/km`, estimateLabel(view.distanceKm, paceSecPerKm)),
   );
 
@@ -131,7 +139,7 @@ export async function exportRoutePng(view: RouteView, paceSecPerKm: number): Pro
   });
   const closed = isClosed(view.coords);
   const howTo = view.turnaround
-    ? 'Start at S/F, follow arrows 1, 2, 3… to ↺, then return the same way'
+    ? 'Start at S/F, follow arrows 1, 2, 3… to the orange turnaround, then return the same way'
     : closed
       ? `Start at S/F, follow arrows 1, 2, 3… back to S/F${view.laps && view.laps > 1 ? ` (× ${view.laps} laps)` : ''}`
       : 'Start at S, follow arrows 1, 2, 3… to F';
@@ -164,7 +172,7 @@ export async function exportRoutePng(view: RouteView, paceSecPerKm: number): Pro
     L.marker(start, { icon: markerIcon(closed ? 'S/F' : 'S', '#16a34a') }).addTo(map);
     if (!closed) L.marker(latlngs[latlngs.length - 1], { icon: markerIcon('F', '#dc2626') }).addTo(map);
     if (view.turnaround) {
-      L.marker(L.latLng(view.turnaround[1], view.turnaround[0]), { icon: markerIcon('↺', '#d97706') }).addTo(map);
+      L.marker(L.latLng(view.turnaround[1], view.turnaround[0]), { icon: markerIcon(iconSvg('turnaround', 24, '#fff', 3), '#d97706') }).addTo(map);
     }
     map.fitBounds(L.latLngBounds(latlngs), { padding: [70, 70] });
     const loaded = waitForTiles(tiles, 15000);

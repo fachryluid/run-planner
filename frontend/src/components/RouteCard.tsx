@@ -1,6 +1,7 @@
 import { MODE_LABELS, type RouteView } from '../types';
 import { estimateLabel } from '../lib/pace';
 import ElevationChart from './ElevationChart';
+import Icon, { AscentDescent } from './Icon';
 
 interface Props {
   route: RouteView;
@@ -50,7 +51,7 @@ export default function RouteCard({
             <span>
               <span className="block text-xs font-semibold text-slate-600">Up / Down</span>
               <span className="font-bold text-slate-900">
-                ↑{route.ascent} m ↓{route.descent} m
+                <AscentDescent ascent={route.ascent} descent={route.descent} />
               </span>
             </span>
             <span>
@@ -77,7 +78,14 @@ export default function RouteCard({
               disabled={saved}
               className="flex-1 rounded-lg border-2 border-slate-900 px-3 py-2 text-sm font-bold text-slate-900 disabled:border-green-700 disabled:text-green-800"
             >
-              {saved ? 'Saved ✓' : 'Save to favorites'}
+              {saved ? (
+                <span className="inline-flex items-center justify-center gap-1">
+                  <Icon name="check" strokeWidth={3} />
+                  Saved
+                </span>
+              ) : (
+                'Save to favorites'
+              )}
             </button>
             <button
               type="button"

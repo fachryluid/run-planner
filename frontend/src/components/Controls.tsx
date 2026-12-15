@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { LOOP_MODES, MODE_LABELS, type Home, type LatLon, type LoopMode, type PickTarget, type PlanType, type Preferences } from '../types';
+import Icon from './Icon';
 
 export const QUICK_DISTANCES = [2, 3, 5, 7];
 export const MIN_KM = 1;
@@ -99,7 +100,7 @@ function SmallButton(props: { onClick: () => void; children: ReactNode; active?:
       disabled={props.disabled}
       aria-label={props.label}
       aria-pressed={props.active}
-      className={`shrink-0 rounded-lg border-2 px-2.5 py-1.5 text-sm font-bold disabled:opacity-60 ${
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border-2 px-2.5 py-1.5 text-sm font-bold disabled:opacity-60 ${
         props.active ? 'border-yellow-500 bg-yellow-100 text-slate-900' : 'border-slate-900 text-slate-900'
       }`}
     >
@@ -166,13 +167,16 @@ export default function Controls(props: Props) {
         </div>
         <div className="flex flex-wrap gap-1.5">
           <SmallButton onClick={props.onStartHome} active={props.startSource === 'home'} disabled={!props.home}>
-            🏠 Home
+            <Icon name="home" />
+            Home
           </SmallButton>
           <SmallButton onClick={props.onStartMyLocation} disabled={props.locating}>
-            {props.locating ? 'Locating…' : '◎ My location'}
+            <Icon name="locate" />
+            {props.locating ? 'Locating…' : 'My location'}
           </SmallButton>
           <SmallButton onClick={() => props.onPick({ kind: 'start' })} active={isPicking(props.picking, { kind: 'start' })}>
-            📍 Pick on map
+            <Icon name="pin" />
+            Pick on map
           </SmallButton>
         </div>
         <p className="text-sm text-slate-700">
@@ -206,8 +210,8 @@ export default function Controls(props: Props) {
                   <SmallButton onClick={() => props.onPick({ kind: 'stop', index: i })} active={isPicking(props.picking, { kind: 'stop', index: i })}>
                     Move
                   </SmallButton>
-                  <button type="button" onClick={() => props.onRemoveStop(i)} className="px-1 font-bold text-slate-700" aria-label={`Remove stop ${i + 1}`}>
-                    ✕
+                  <button type="button" onClick={() => props.onRemoveStop(i)} className="rounded p-1 text-slate-700 hover:bg-slate-200" aria-label={`Remove stop ${i + 1}`}>
+                    <Icon name="x" />
                   </button>
                 </li>
               ))}
@@ -218,7 +222,8 @@ export default function Controls(props: Props) {
             active={isPicking(props.picking, { kind: 'stop', index: props.stops.length })}
             disabled={props.stops.length >= MAX_STOPS}
           >
-            + Add stop
+            <Icon name="plus" />
+            Add stop
           </SmallButton>
 
           <p className="pt-1 text-sm font-bold text-slate-900">Finish</p>

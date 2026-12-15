@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { MODE_LABELS, type Favorite } from '../types';
 import { estimateLabel } from '../lib/pace';
+import { AscentDescent } from './Icon';
 
 interface Props {
   favorites: Favorite[];
@@ -79,7 +80,7 @@ function FavoriteItem({
         <p className="font-bold text-slate-900">{favorite.name}</p>
       )}
       <p className="mt-1 text-sm text-slate-700">
-        {MODE_LABELS[favorite.mode]} · {favorite.distanceKm.toFixed(1)} km · ↑{favorite.ascent} m ↓{favorite.descent} m ·{' '}
+        {MODE_LABELS[favorite.mode]} · {favorite.distanceKm.toFixed(1)} km · <AscentDescent ascent={favorite.ascent} descent={favorite.descent} /> ·{' '}
         {estimateLabel(favorite.distanceKm, paceSec)}
       </p>
       <p className="text-xs text-slate-600">Saved {dateFormat.format(new Date(favorite.date))}</p>
